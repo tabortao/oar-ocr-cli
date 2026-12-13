@@ -1,0 +1,25 @@
+# Rust 构建产物
+/target/
+**/*.rs.bk
+*.pdb
+
+# 模型文件(体积大,首次运行自动下载;与 exe 同级的 model 目录)
+/model/
+target/release/model/
+
+# 本地测试输出
+docs/test/*
+docs/Reference/*
+
+# 本地助手工作区(记忆与会话数据,不入库)
+.workbuddy/
+
+# 编辑器 / IDE
+.vscode/
+.idea/
+*.swp
+
+# 操作系统
+.DS_Store
+Thumbs.db
+desktop.ini

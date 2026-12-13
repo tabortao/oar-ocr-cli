@@ -1,0 +1,38 @@
+[package]
+name = "oar-ocr-cli"
+version = "0.1.1"
+edition = "2024"
+rust-version = "1.95"
+license = "Apache-2.0"
+description = "OCR and document parsing CLI with MinerU-style Markdown and content_list.json output"
+
+[[bin]]
+name = "oar-ocr-cli"
+path = "src/main.rs"
+
+[features]
+default = ["auto-download", "download-binaries", "simd"]
+auto-download = ["oar-ocr/auto-download"]
+download-binaries = ["oar-ocr/download-binaries"]
+simd = ["oar-ocr/simd"]
+directml = ["oar-ocr/directml"]
+cuda = ["oar-ocr/cuda"]
+
+[dependencies]
+oar-ocr = { version = "0.11.2", default-features = false }
+anyhow = "1"
+clap = { version = "4.5", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "tiff"] }
+hayro = "0.9"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+rayon = "1.10"
+# 模型下载:可续传 HTTP + SHA-256 校验(与 oar-ocr 传递依赖同版本,不额外增加构建)
+ureq = "3.6"
+sha2 = "0.11"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
