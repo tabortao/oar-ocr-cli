@@ -1,13 +1,13 @@
 [package]
-name = "oar-ocr-cli"
-version = "0.1.1"
+name = "suizhi-oar-ocr"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.95"
 license = "Apache-2.0"
 description = "OCR and document parsing CLI with MinerU-style Markdown and content_list.json output"
 
 [[bin]]
-name = "oar-ocr-cli"
+name = "suizhi-oar-ocr"
 path = "src/main.rs"
 
 [features]

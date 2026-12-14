@@ -1,4 +1,4 @@
-# oar-ocr-cli 开发计划
+# suizhi-oar-ocr 开发计划
 
 > 版本:1.0 · 状态:已确认,执行中 · 日期:2026-12-13
 
@@ -61,7 +61,7 @@
 ## 五、工程结构
 
 ```
-oar-ocr-cli/
+suizhi-oar-ocr/
 ├── Cargo.toml              # 依赖 oar-ocr 0.11.2 (auto-download, simd)
 ├── CHANGELOG.md            # Keep a Changelog + SemVer,只写 [Unreleased]
 ├── README.md

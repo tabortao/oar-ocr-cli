@@ -1,9 +1,9 @@
 # 模型下载说明
 
-oar-ocr-cli 的全部模型都来自 **ModelScope 仓库 [`greatv/oar-ocr`](https://www.modelscope.cn/models/greatv/oar-ocr)**。
+suizhi-oar-ocr 的全部模型都来自 **ModelScope 仓库 [`greatv/oar-ocr`](https://www.modelscope.cn/models/greatv/oar-ocr)**。
 本文记录每个模型的下载地址、大小、校验值与下载机制，供离线部署、内网镜像或手工补文件时参考。
 
-> 结论先说：**不要再依赖库自带的自动下载**。用 `oar-ocr-cli download --profile accurate` 预下载，
+> 结论先说：**不要再依赖库自带的自动下载**。用 `suizhi-oar-ocr download --profile accurate` 预下载，
 > 它支持断点续传、进度显示、失败重试和 SHA-256 校验；`parse` 也会在启动前自动补齐缺失文件。
 
 ---
@@ -110,7 +110,7 @@ CDN 响应头带 `Accept-Ranges: bytes`，这是断点续传能工作的前提�
 模型统一放在**可执行文件同级的 `model/`**（`OAR_HOME` 在启动时指向它），随程序整体拷贝即可离线使用：
 
 ```
-oar-ocr-cli.exe
+suizhi-oar-ocr.exe
 model/
   pp-doclayoutv4.onnx
   pp-ocrv6_medium_rec.onnx
@@ -124,22 +124,22 @@ model/
 
 ```bash
 # 预下载精度档全部模型（推荐，带进度与续传）
-oar-ocr-cli download --profile accurate
+suizhi-oar-ocr download --profile accurate
 
 # 只下快速档
-oar-ocr-cli download --profile fast
+suizhi-oar-ocr download --profile fast
 
 # 看清单和下载地址
-oar-ocr-cli download --list
+suizhi-oar-ocr download --list
 
 # 只检查本地是否齐全（不联网，CI / 交付前用）
-oar-ocr-cli download --check --profile accurate
+suizhi-oar-ocr download --check --profile accurate
 
 # 强制重下（怀疑文件损坏时）
-oar-ocr-cli download --profile accurate --force
+suizhi-oar-ocr download --profile accurate --force
 
 # 指定模型目录（例如拷到 U 盘上的离线包）
-oar-ocr-cli download --profile all --dir D:\offline\model
+suizhi-oar-ocr download --profile all --dir D:\offline\model
 ```
 
 `识别.bat` 已改为**先下载再识别**，下载失败会单独报错停下，不会等到解析阶段才报"模型找不到"。
@@ -148,7 +148,7 @@ oar-ocr-cli download --profile all --dir D:\offline\model
 
 1. 浏览器打开上表的下载链接，或直接按 `<文件名>` 拼 API 地址；
 2. 把文件放进 `model/` 目录，**文件名必须一字不差**；
-3. 跑 `oar-ocr-cli download --check --profile accurate` 确认齐全；
+3. 跑 `suizhi-oar-ocr download --check --profile accurate` 确认齐全；
 4. 若校验报 SHA-256 不符，说明文件下坏了（浏览器中断续传的常见结果），重下即可。
 
 ---

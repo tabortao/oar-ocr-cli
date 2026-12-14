@@ -2,7 +2,7 @@
 setlocal
 
 REM ============================================================
-REM  oar-ocr-cli one-click OCR script
+REM  suizhi-oar-ocr one-click OCR script
 REM  USAGE: only edit the INPUT line below with your file path.
 REM  The path may contain spaces - keep the double quotes.
 REM ============================================================
@@ -14,12 +14,12 @@ set "PROFILE=accurate"
 REM ------------------------------------------------------------
 REM No need to edit below
 REM ------------------------------------------------------------
-set "EXE=%~dp0oar-ocr-cli.exe"
-if not exist "%EXE%" set "EXE=%~dp0target\release\oar-ocr-cli.exe"
+set "EXE=%~dp0suizhi-oar-ocr.exe"
+if not exist "%EXE%" set "EXE=%~dp0target\release\suizhi-oar-ocr.exe"
 
 if not exist "%EXE%" (
     echo [ERROR] Program not found: %EXE%
-    echo Run "cargo build --release" first, or put this script next to oar-ocr-cli.exe.
+    echo Run "cargo build --release" first, or put this script next to suizhi-oar-ocr.exe.
     pause
     exit /b 1
 )

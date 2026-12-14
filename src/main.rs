@@ -1,4 +1,4 @@
-//! oar-ocr-cli:图片/PDF OCR,输出 MinerU 风格 Markdown、JSON 与 content_list.json。
+//! suizhi-oar-ocr:图片/PDF OCR,输出 MinerU 风格 Markdown、JSON 与 content_list.json。
 
 mod cli;
 mod download;
@@ -80,7 +80,7 @@ fn run_download(args: &DownloadArgs) -> Result<()> {
             println!("  - {name}");
         }
         bail!(
-            "请运行 `oar-ocr-cli download --profile {}` 补齐",
+            "请运行 `suizhi-oar-ocr download --profile {}` 补齐",
             args.profile
         );
     }
@@ -96,7 +96,7 @@ fn auto_ensure(list: &[&'static download::ModelSpec]) -> Result<()> {
         return Ok(());
     }
     download::ensure_specs(list, &model_dir(), false, Report::Brief).context(
-        "模型准备失败(可用 `oar-ocr-cli download` 单独重试,或设置 OAR_NO_AUTO_DOWNLOAD=1 跳过)",
+        "模型准备失败(可用 `suizhi-oar-ocr download` 单独重试,或设置 OAR_NO_AUTO_DOWNLOAD=1 跳过)",
     )?;
     Ok(())
 }

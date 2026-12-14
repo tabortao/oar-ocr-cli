@@ -388,7 +388,7 @@ fn build_agent() -> Result<ureq::Agent> {
         .timeout_connect(Some(Duration::from_secs(30)))
         .timeout_recv_response(Some(Duration::from_secs(120)))
         .timeout_global(Some(Duration::from_secs(3600)))
-        .user_agent(concat!("oar-ocr-cli/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("suizhi-oar-ocr/", env!("CARGO_PKG_VERSION")))
         .build()
         .new_agent())
 }

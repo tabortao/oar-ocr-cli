@@ -53,10 +53,10 @@ jobs:
         include:
           - os: windows-latest
             target: windows-x64
-            bin: oar-ocr-cli.exe
+            bin: suizhi-oar-ocr.exe
           - os: ubuntu-latest
             target: linux-x64
-            bin: oar-ocr-cli
+            bin: suizhi-oar-ocr
     steps:
       - uses: actions/checkout@v4
 
@@ -82,7 +82,7 @@ jobs:
           Copy-Item README.md, CHANGELOG.md dist/
           Copy-Item docs/MODELS.md dist/
           if (Test-Path "识别.bat") { Copy-Item "识别.bat" dist/ }
-          Compress-Archive -Path dist/* -DestinationPath "oar-ocr-cli-${{ matrix.target }}.zip" -Force
+          Compress-Archive -Path dist/* -DestinationPath "suizhi-oar-ocr-${{ matrix.target }}.zip" -Force
 
       - name: Package (Linux)
         if: runner.os == 'Linux'
@@ -90,13 +90,13 @@ jobs:
           mkdir -p dist
           cp "target/release/${{ matrix.bin }}" dist/
           cp README.md CHANGELOG.md docs/MODELS.md dist/
-          (cd dist && zip -r "../oar-ocr-cli-${{ matrix.target }}.zip" .)
+          (cd dist && zip -r "../suizhi-oar-ocr-${{ matrix.target }}.zip" .)
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: oar-ocr-cli-${{ matrix.target }}
-          path: oar-ocr-cli-${{ matrix.target }}.zip
+          name: suizhi-oar-ocr-${{ matrix.target }}
+          path: suizhi-oar-ocr-${{ matrix.target }}.zip
           if-no-files-found: error
 
   release:

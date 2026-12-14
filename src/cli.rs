@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 #[derive(Parser)]
 #[command(
-    name = "oar-ocr-cli",
+    name = "suizhi-oar-ocr",
     version,
     about = "图片/PDF OCR,输出 MinerU 风格 Markdown、JSON 与 content_list.json"
 )]

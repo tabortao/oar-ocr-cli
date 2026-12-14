@@ -6,9 +6,15 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
 ### Added
 
 - 新增 GitHub Actions 工作流,推送或打 tag 时自动跑格式/静态检查,并构建 Windows 与 Linux 产物。
+
+### Changed
+
+- 将程序与仓库更名为 suizhi-oar-ocr,可执行文件同步改为 suizhi-oar-ocr.exe。
 
 ## [0.1.1] - 2026-12-13
 

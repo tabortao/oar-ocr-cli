@@ -1,7 +1,7 @@
-# oar-ocr-cli
+# suizhi-oar-ocr
 
-[![Build](https://github.com/tabortao/oar-ocr-cli/actions/workflows/build.yml/badge.svg)](https://github.com/tabortao/oar-ocr-cli/actions/workflows/build.yml)
-[![最新版本](https://img.shields.io/github/v/release/tabortao/oar-ocr-cli?label=release)](https://github.com/tabortao/oar-ocr-cli/releases)
+[![Build](https://github.com/tabortao/suizhi-oar-ocr/actions/workflows/build.yml/badge.svg)](https://github.com/tabortao/suizhi-oar-ocr/actions/workflows/build.yml)
+[![最新版本](https://img.shields.io/github/v/release/tabortao/suizhi-oar-ocr?label=release)](https://github.com/tabortao/suizhi-oar-ocr/releases)
 
 基于 [oar-ocr](https://github.com/GreatV/oar-ocr) 传统 ONNX 路线的命令行 OCR 工具。把图片/PDF 转成 **MinerU 风格输出**:内联 LaTeX 的 Markdown、统一 page JSON,以及供下游项目直接消费的 MinerU 原生 `content_list.json`。
 
@@ -17,20 +17,20 @@
 cargo build --release
 ```
 
-产物:`target/release/oar-ocr-cli.exe`。
+产物:`target/release/suizhi-oar-ocr.exe`。
 
-模型统一放在 **exe 同级的 `model/` 目录**,整个 `oar-ocr-cli.exe` + `model/` 可一起拷贝到其他机器离线使用,无需改配置。
+模型统一放在 **exe 同级的 `model/` 目录**,整个 `suizhi-oar-ocr.exe` + `model/` 可一起拷贝到其他机器离线使用,无需改配置。
 
 ### 下载模型(支持断点续传)
 
 推荐用内置的 `download` 子命令预下载,而不是等首次识别时静默自动下:
 
 ```bash
-oar-ocr-cli download --profile accurate   # 精度档,约 1.75 GB
-oar-ocr-cli download --profile fast       # 快速档,约 871 MB
-oar-ocr-cli download --profile all        # 两档并集,约 2.0 GB
-oar-ocr-cli download --list               # 打印模型清单与下载地址
-oar-ocr-cli download --check --profile accurate   # 只校验,不联网
+suizhi-oar-ocr download --profile accurate   # 精度档,约 1.75 GB
+suizhi-oar-ocr download --profile fast       # 快速档,约 871 MB
+suizhi-oar-ocr download --profile all        # 两档并集,约 2.0 GB
+suizhi-oar-ocr download --list               # 打印模型清单与下载地址
+suizhi-oar-ocr download --check --profile accurate   # 只校验,不联网
 ```
 
 特性:先写 `.part` 临时文件并用 HTTP `Range` **断点续传**,失败自动重试(退避 1/2/4s),下完校验**字节数 + SHA-256** 才替换正式文件,并写 `.sha256` sidecar 供下次快速跳过。进度、速度、剩余时间打到 stderr。
@@ -45,17 +45,17 @@ oar-ocr-cli download --check --profile accurate   # 只校验,不联网
 
 ```bash
 # 主命令:版面 + 文字 + 公式 + 表格,输出三份文件(默认快速档)
-oar-ocr-cli parse page.png -o out/
-oar-ocr-cli parse report.pdf --pages 1-3,5 --dpi 200 -o out/
+suizhi-oar-ocr parse page.png -o out/
+suizhi-oar-ocr parse report.pdf --pages 1-3,5 --dpi 200 -o out/
 
 # 精度优先档(PP-OCRv6 Medium + PP-FormulaNet_plus-L + SLANeXt 表格)
-oar-ocr-cli parse page.png --accurate -o out/
+suizhi-oar-ocr parse page.png --accurate -o out/
 
 # 指定输出格式:md / json / content_list / all(默认 all)
-oar-ocr-cli parse page.png --format content_list -o out/
+suizhi-oar-ocr parse page.png --format content_list -o out/
 
 # 仅文字识别(不加载版面/公式/表格模型,更快)
-oar-ocr-cli ocr page.png -o out/
+suizhi-oar-ocr ocr page.png -o out/
 ```
 
 ### 参数
@@ -97,7 +97,7 @@ oar-ocr-cli ocr page.png -o out/
 脚本分两步:先 `download` 确保模型齐备(失败可原样重跑续传),再执行识别;结果输出到输入文件同目录的 `output/` 文件夹,含 Markdown、JSON、content_list 与裁剪图片。
 
 ```bat
-set "INPUT=D:\Code\Rust\oar-ocr-cli\docs\test\ test02.png"   &rem ← 改这里
+set "INPUT=D:\你的目录\图片.png"   &rem ← 改这里（路径可含空格,保留双引号）
 ```
 
 ## 测试
@@ -117,7 +117,7 @@ cargo run --release -- parse docs/test/4.4.1.png --format all -o docs/test/out/
 | push tag `v*` | 额外把两个平台的 zip 挂到 GitHub Release,自动生成 Release Notes |
 | 手动 `workflow_dispatch` | 同上,只构建不发版 |
 
-打包内容是 `oar-ocr-cli` 可执行文件 + `README.md` / `CHANGELOG.md` / `docs/MODELS.md`(+ Windows 附带 `识别.bat`),解压即可用,模型首次运行自动下载。
+打包内容是 `suizhi-oar-ocr` 可执行文件 + `README.md` / `CHANGELOG.md` / `docs/MODELS.md`(+ Windows 附带 `识别.bat`),解压即可用,模型首次运行自动下载。
 
 发版流程:改版本号 → 提交 → `git tag v0.1.2 && git push --tags`。
 
