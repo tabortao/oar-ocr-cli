@@ -27,8 +27,8 @@ cargo build --release
 
 ```bash
 suizhi-oar-ocr download --profile accurate   # 精度档,约 1.75 GB
-suizhi-oar-ocr download --profile fast       # 快速档,约 871 MB
-suizhi-oar-ocr download --profile all        # 两档并集,约 2.0 GB
+suizhi-oar-ocr download --profile fast       # 快速档,约 1.19 GB(表格默认 SLANeXt)
+suizhi-oar-ocr download --profile all        # 全部含可选,约 3.6 GB
 suizhi-oar-ocr download --list               # 打印模型清单与下载地址
 suizhi-oar-ocr download --check --profile accurate   # 只校验,不联网
 ```
@@ -74,7 +74,7 @@ suizhi-oar-ocr ocr page.png -o out/
 | `--format` | `md` / `json` / `content_list` / `all`(默认 `all`) |
 | `--accurate` | 精度优先档;默认快速档(档位只提供三类模型的默认值) |
 | `--text-model ID` | 文字模型:`tiny` / `small` / `medium`(默认随档位,`ocr` 命令也支持) |
-| `--table-model ID` | 表格模型:`none` / `slanet` / `slanet_plus` / `slanet_plus_v2` / `slanext`(默认随档位) |
+| `--table-model ID` | 表格模型:`none` / `slanet` / `slanet_plus` / `slanet_plus_v2` / `slanext`(默认 `slanext`) |
 | `--formula-model ID` | 公式模型:`none` / `s` / `l` / `plus-s` / `plus-m` / `plus-l`(默认随档位) |
 | `--pages` | PDF 页码范围,如 `1-3,5`(1-based,默认全部) |
 | `--dpi` | PDF 渲染分辨率,默认 144 |
@@ -96,10 +96,12 @@ suizhi-oar-ocr ocr page.png -o out/
 
 | 档位 | OCR | 版面 | 公式 | 表格 |
 | --- | --- | --- | --- | --- |
-| 快速(默认) | PP-OCRv6 **Small** | PP-DocLayoutV4 | PP-FormulaNet-S | slanext_wired + slanet_plus |
-| 精度(`--accurate`) | PP-OCRv6 Medium | PP-DocLayoutV4 | PP-FormulaNet_plus-L | SLANeXt wired/wireless + rt-detr cell |
+| 快速(默认) | PP-OCRv6 **Small** | PP-DocLayoutV4 | PP-FormulaNet-S | SLANeXt wired+wireless(端到端) |
+| 精度(`--accurate`) | PP-OCRv6 Medium | PP-DocLayoutV4 | PP-FormulaNet_plus-L | SLANeXt wired+wireless(端到端) |
 
 快速档默认用 small(而非 tiny):模型仅约 30 MB,字形识别明显更准,tiny 精简字典易把 `−`/`+` 识成汉字的问题基本消除。
+
+两档的**表格默认均为 SLANeXt + 端到端(`--table-mode e2e`)** 模式:规整表格的还原完整度比旧默认(SLANet+ 单元格检测模式)更好。代价是首次需要下载 SLANeXt(约 350 MB)。
 
 ### 单独选模型
 
@@ -108,13 +110,13 @@ suizhi-oar-ocr ocr page.png -o out/
 | 类别 | 可选 ID | 说明 |
 | --- | --- | --- |
 | 文字 `--text-model` | `tiny` / `small` / `medium` | det+rec+字典三件套一起切 |
-| 表格 `--table-model` | `none` / `slanet` / `slanet_plus` / `slanet_plus_v2` / `slanext` | `slanext` 对复杂/无线表格更强,`none` 关闭 |
+| 表格 `--table-model` | `none` / `slanet` / `slanet_plus` / `slanet_plus_v2` / `slanext` | 默认 `slanext`;要更快可换 `slanet_plus`,`none` 关闭 |
+| 表格模式 `--table-mode` | `auto` / `e2e` | 默认 `e2e`(有线表也走端到端);`auto` 用单元格检测拼装 |
 | 公式 `--formula-model` | `none` / `s` / `l` / `plus-s` / `plus-m` / `plus-l` | 越大越准也越慢,`none` 关闭 |
 
 > **表格识别说明**:本工具基于 oar-ocr,后处理只支持 SLANet 系列(SLANet / SLANet+ / SLANeXt),
-> RapidDoc 的 LynxTSR / UNet 属于另一套引擎,内核无法接入。表格效果不佳时,优先试
-> `--table-model slanext`(配合 `--accurate` 用 medium 文字模型),这是本内核里最强的一档。
-> 若需要合并单元格等更强表格结构,请改用 `suizhi-rapiddoc-ocr`。
+> RapidDoc 的 LynxTSR / UNet 属于另一套引擎,内核无法接入。本内核里最强的一档是 SLANeXt,
+> 已设为默认。若仍不满足(如需还原合并单元格),请改用 `suizhi-rapiddoc-ocr`。
 
 ## 一键识别脚本(推荐)
 

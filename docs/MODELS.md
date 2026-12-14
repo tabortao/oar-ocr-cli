@@ -1,7 +1,7 @@
-# 模型下载说明
+# 模型说明与下载指南
 
 suizhi-oar-ocr 的全部模型都来自 **ModelScope 仓库 [`greatv/oar-ocr`](https://www.modelscope.cn/models/greatv/oar-ocr)**。
-本文记录每个模型的下载地址、大小、校验值与下载机制，供离线部署、内网镜像或手工补文件时参考。
+本文用表格说明每个模型的特点、体积与选择方式，并记录下载地址、校验值与下载机制，供离线部署、内网镜像或手工补文件时参考。
 
 > 结论先说：**不要再依赖库自带的自动下载**。用 `suizhi-oar-ocr download --profile accurate` 预下载，
 > 它支持断点续传、进度显示、失败重试和 SHA-256 校验；`parse` 也会在启动前自动补齐缺失文件。
@@ -33,9 +33,62 @@ CDN 响应头带 `Accept-Ranges: bytes`，这是断点续传能工作的前提�
 
 ---
 
-## 二、模型清单与下载地址
+## 二、全部模型特点总览
 
-### 2.1 两档共用
+共 **24 个**模型文件，按环节分组。"归属"列说明它是默认档位自带、两档共用，还是仅在显式指定参数时才会用到。
+
+### 2.1 文字识别（三件套，det + rec + dict 配套切换）
+
+| 档位 / ID | 检测 det | 识别 rec | 字典 | 体积 | 特点 |
+| --- | --- | --- | --- | --- | --- |
+| `tiny` | `pp-ocrv6_tiny_det.onnx`（1.7 MB） | `pp-ocrv6_tiny_rec.onnx`（4.3 MB） | `ppocrv6_tiny_dict.txt`（26 KB） | 约 6 MB | 最快，但精简字典易把 `−` / `+` 识成汉字"一"/"十"，不推荐试卷 |
+| `small`（快速档默认） | `pp-ocrv6_small_det.onnx`（9.4 MB） | `pp-ocrv6_small_rec.onnx`（20.2 MB） | `ppocrv6_dict.txt`（73 KB） | 约 30 MB | 速度与精度均衡，全字库，符号识别正确，默认档 |
+| `medium`（精度档默认） | `pp-ocrv6_medium_det.onnx`（59.2 MB） | `pp-ocrv6_medium_rec.onnx`（73.0 MB） | `ppocrv6_dict.txt`（73 KB） | 约 132 MB | 最准，小字/模糊字更稳，CPU 上明显变慢 |
+
+### 2.2 版面分析
+
+| 模型 | 体积 | 特点 | 归属 |
+| --- | --- | --- | --- |
+| `pp-doclayoutv4.onnx` | 130.5 MB | 检测标题/正文/表格/公式等区域，带 **D²RO 阅读顺序**；V4 未进库注册表，由本 CLI 内置清单管理 | 两档共用，固定 |
+
+### 2.3 表格识别（SLANet 系列）
+
+| ID / 模型 | 体积 | 类型 | 特点 | 归属 |
+| --- | --- | --- | --- | --- |
+| `slanet` / `slanet.onnx` | 7.4 MB | 无线结构 | 初代 SLANet，最轻，精度一般 | 可选 `--table-model slanet` |
+| `slanet_plus` / `slanet_plus.onnx` | 7.4 MB | 无线结构 | 轻量快速，想更快时可选 | 可选 `--table-model slanet_plus` |
+| `slanet_plus_v2` / `slanet_plus_v2.onnx` | 7.4 MB | 无线结构 | SLANet+ 改进版 | 可选 `--table-model slanet_plus_v2` |
+| `slanext` / `slanext_wireless.onnx` | 350.7 MB | 无线结构 | SLANeXt，无线复杂表最强，体积大，**两档默认** | 快速档 + 精度档默认 / `--table-model slanext` |
+| （固定）`slanext_wired.onnx` | 350.7 MB | **有线结构** | 本内核**唯一**有线表格结构模型，无替代；带框表走它 | 启用表格时共用 |
+| （固定）`rt-detr-l_wired_table_cell_det.onnx` | 123.3 MB | 有线单元格检测 | 定位每个单元格；`--table-mode auto` 时使用，`e2e` 时跳过 | 启用表格时共用 |
+| （预留）`rt-detr-l_wireless_table_cell_det.onnx` | 123.3 MB | 无线单元格检测 | 无线表的单元格检测，当前流程未启用 | 可选，预留 |
+| （固定）`pp-lcnet_x1_0_table_cls.onnx` | 6.5 MB | 表格分类 | 先判断区域是否表格，避免对非表格跑重型结构模型 | 启用表格时共用 |
+| （固定）`table_structure_dict_ch.txt` | 578 B | 结构字典 | 把结构 token 映射为 HTML；**决定了只能支持 SLANet 系列** | 启用表格时共用 |
+
+> **表格模式 `--table-mode`**：`e2e`（**默认**）让有线表也走端到端，跳过单元格检测，三线表实测更完整；
+> `auto` 则有线表走"单元格检测+结构拼接"，无线表走端到端。
+> LynxTSR / UNet / Table Transformer 属 RapidDoc 引擎，本内核无法接入。
+
+### 2.4 公式识别（PP-FormulaNet 系列，共用 tokenizer）
+
+| ID / 模型 | 体积 | 特点 | 归属 |
+| --- | --- | --- | --- |
+| `s` / `pp-formulanet-s.onnx` | 221.1 MB | 最快，简单公式够用 | 快速档 / `--formula-model s` |
+| `plus-s` / `pp-formulanet_plus-s.onnx` | 221.1 MB | plus 系列小型号 | 可选 `--formula-model plus-s` |
+| `plus-m` / `pp-formulanet_plus-m.onnx` | 565.0 MB | 精度与速度均衡，推荐 | 可选 `--formula-model plus-m` |
+| `l` / `pp-formulanet-l.onnx` | 696.6 MB | 大模型，非 plus 版 | 可选 `--formula-model l` |
+| `plus-l` / `pp-formulanet_plus-l.onnx` | 699.5 MB | 最准最慢，复杂公式首选 | 精度档 / `--formula-model plus-l` |
+| （固定）`pp-formulanet-tokenizer.json` | 2.0 MB | 全系列共用分词器 | 启用公式时共用 |
+
+### 2.5 关闭某个环节
+
+`--table-model none` 与 `--formula-model none` 可分别关闭表格/公式识别，**连对应模型都不下载也不加载**，适合纯文字场景提速。
+
+---
+
+## 三、模型清单与下载地址
+
+### 3.1 两档共用
 
 | 文件 | 大小 | 用途 | 下载地址 |
 | --- | --- | --- | --- |
@@ -47,7 +100,7 @@ CDN 响应头带 `Accept-Ranges: bytes`，这是断点续传能工作的前提�
 | `ppocrv6_dict.txt` | 73.2 KB | PP-OCRv6 全字库字典 | [下载](https://www.modelscope.cn/api/v1/models/greatv/oar-ocr/repo?Revision=master&FilePath=ppocrv6_dict.txt) |
 | `pp-formulanet-tokenizer.json` | 2.0 MB | 公式识别 tokenizer | [下载](https://www.modelscope.cn/api/v1/models/greatv/oar-ocr/repo?Revision=master&FilePath=pp-formulanet-tokenizer.json) |
 
-### 2.2 仅快速档（默认）
+### 3.2 仅快速档（默认）
 
 | 文件 | 大小 | 用途 | 下载地址 |
 | --- | --- | --- | --- |
@@ -56,7 +109,7 @@ CDN 响应头带 `Accept-Ranges: bytes`，这是断点续传能工作的前提�
 | `slanet_plus.onnx` | 7.4 MB | 无线表格结构（轻量） | [下载](https://www.modelscope.cn/api/v1/models/greatv/oar-ocr/repo?Revision=master&FilePath=slanet_plus.onnx) |
 | `pp-formulanet-s.onnx` | 221.1 MB | 公式识别 S | [下载](https://www.modelscope.cn/api/v1/models/greatv/oar-ocr/repo?Revision=master&FilePath=pp-formulanet-s.onnx) |
 
-### 2.3 仅精度档（`--accurate`）
+### 3.3 仅精度档（`--accurate`）
 
 | 文件 | 大小 | 用途 | 下载地址 |
 | --- | --- | --- | --- |
@@ -65,23 +118,24 @@ CDN 响应头带 `Accept-Ranges: bytes`，这是断点续传能工作的前提�
 | `slanext_wireless.onnx` | 350.7 MB | 无线表格结构 SLANeXt | [下载](https://www.modelscope.cn/api/v1/models/greatv/oar-ocr/repo?Revision=master&FilePath=slanext_wireless.onnx) |
 | `pp-formulanet_plus-l.onnx` | 699.5 MB | 公式识别 plus-L | [下载](https://www.modelscope.cn/api/v1/models/greatv/oar-ocr/repo?Revision=master&FilePath=pp-formulanet_plus-l.onnx) |
 
-### 2.4 体积合计
+### 3.4 体积合计
 
 | 组合 | 文件数 | 体积 |
 | --- | --- | --- |
-| 快速档（`fast`） | 11 | 约 871 MB |
+| 快速档（`fast`，默认表格用 SLANeXt） | 11 | 约 1.19 GB |
 | 精度档（`accurate`，含共用） | 11 | 约 1.75 GB |
-| 两档并集（`all`） | 15 | 约 2.0 GB |
+| 两档并集 | 14 | 约 2.00 GB |
+| 全部含可选（`all`） | 24 | 约 3.6 GB |
 
-如果已经下过快速档再切精度档,**增量约 1.15 GB**(仅 medium det/rec、slanext_wireless、formulanet_plus-l 四个文件)。
+如果已经下过快速档再切精度档,**增量约 0.81 GB**(仅 medium det/rec、formulanet_plus-l 三个文件;SLANeXt 已在快速档)。
 
 `download --list` 可直接打印带完整地址的清单，避免手抄出错。
 
 ---
 
-## 三、为什么"下载有误"，以及本 CLI 怎么修
+## 四、为什么"下载有误"，以及本 CLI 怎么修
 
-### 3.1 库自带下载的三个缺陷
+### 4.1 库自带下载的三个缺陷
 
 `oar-ocr` 0.11.2 的 `auto-download`（`oar-ocr-core/src/core/download`）：
 
@@ -92,7 +146,7 @@ CDN 响应头带 `Accept-Ranges: bytes`，这是断点续传能工作的前提�
 3. **V4 版面模型不在注册表**：它的 `REGISTRY` 只登记到 `pp-doclayoutv3.onnx`，
    所以裸文件名 `pp-doclayoutv4.onnx` 会被直接放行（当作"未注册"），最后报模型找不到。
 
-### 3.2 本 CLI 的做法
+### 4.2 本 CLI 的做法
 
 | 能力 | 实现 |
 | --- | --- |
@@ -105,7 +159,7 @@ CDN 响应头带 `Accept-Ranges: bytes`，这是断点续传能工作的前提�
 | 双入口回退 | API 端点失败自动换 resolve 入口 |
 | 离线友好 | `OAR_NO_AUTO_DOWNLOAD=1` 可完全跳过联网，全用本地文件 |
 
-### 3.3 目录约定
+### 4.3 目录约定
 
 模型统一放在**可执行文件同级的 `model/`**（`OAR_HOME` 在启动时指向它），随程序整体拷贝即可离线使用：
 
@@ -120,7 +174,7 @@ model/
 
 ---
 
-## 四、用法
+## 五、用法
 
 ```bash
 # 预下载精度档全部模型（推荐，带进度与续传）
@@ -172,7 +226,7 @@ suizhi-oar-ocr download --profile all --dir D:\offline\model
 
 ---
 
-## 五、故障排查
+## 六、故障排查
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |

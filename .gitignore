@@ -6,6 +6,8 @@
 # 模型文件(体积大,首次运行自动下载;与 exe 同级的 model 目录)
 /model/
 target/release/model/
+# 临时下载/测试目录
+/dl_tmp/
 
 # 本地测试输出
 docs/test/*

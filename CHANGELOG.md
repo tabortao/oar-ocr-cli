@@ -6,9 +6,15 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-14
+
 ### Added
 
-- 新增 `--text-model` / `--table-model` / `--formula-model` 参数,可分别覆盖档位默认模型并自动补齐。
+- 新增 `--text-model` / `--table-model` / `--table-mode` / `--formula-model` 参数,可分别覆盖档位默认模型并自动补齐。
+
+### Changed
+
+- 表格识别默认改用 SLANeXt 并默认端到端(e2e)模式,提升规整表格还原完整度。
 
 ## [0.2.0] - 2026-12-14
 

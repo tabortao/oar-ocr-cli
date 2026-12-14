@@ -19,10 +19,10 @@ fn v4_model() -> String {
 /// 模型档位。默认快速档。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Profile {
-    /// 快速档:PP-OCRv6 Tiny + PP-FormulaNet-S + 轻量表格模型。
+    /// 快速档:PP-OCRv6 Small + PP-FormulaNet-S + SLANeXt 表格(端到端)。
     #[default]
     Fast,
-    /// 精度档:PP-OCRv6 Medium + PP-FormulaNet_plus-L + SLANeXt 表格模型。
+    /// 精度档:PP-OCRv6 Medium + PP-FormulaNet_plus-L + SLANeXt 表格(端到端)。
     Accurate,
 }
 

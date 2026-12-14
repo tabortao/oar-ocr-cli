@@ -150,8 +150,8 @@ static MODELS: &[ModelSpec] = &[
         name: "slanet_plus.onnx",
         size: 7782138,
         sha256: "3a96a71719247c5d94992fca31266b598c54740388de371f0c75077e2a9e0b55",
-        usage: "无线表格结构(轻量)",
-        flags: FAST,
+        usage: "无线表格结构(轻量,可选)",
+        flags: 0,
     },
     ModelSpec {
         name: "pp-formulanet-s.onnx",
@@ -179,8 +179,8 @@ static MODELS: &[ModelSpec] = &[
         name: "slanext_wireless.onnx",
         size: 367743373,
         sha256: "9bc8f145da44766c11acef4e436a58da8fb192ef50dc7ffc2d7fcdf82ae66419",
-        usage: "无线表格结构(SLANeXt)",
-        flags: ACCURATE,
+        usage: "无线表格结构(SLANeXt,默认)",
+        flags: FAST | ACCURATE,
     },
     ModelSpec {
         name: "pp-formulanet_plus-l.onnx",

@@ -156,9 +156,9 @@ impl FormulaModel {
 /// 表格识别模式。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TableMode {
-    /// 默认:有线表走单元格检测 + 结构拼接,无线表走端到端。
+    /// 有线表走单元格检测 + 结构拼接,无线表走端到端。
     Auto,
-    /// 有线表也走端到端(不跑单元格检测),对规整表格有时更稳。
+    /// 有线表也走端到端(不跑单元格检测),对规整表格更完整。**默认**。
     E2e,
 }
 
@@ -198,7 +198,7 @@ impl ModelSelection {
         formula: Option<&str>,
     ) -> Result<Self> {
         let (t, b, f) = match profile {
-            Profile::Fast => (TextModel::Small, TableModel::SlanetPlus, FormulaModel::S),
+            Profile::Fast => (TextModel::Small, TableModel::Slanext, FormulaModel::S),
             Profile::Accurate => (TextModel::Medium, TableModel::Slanext, FormulaModel::PlusL),
         };
         Ok(Self {
@@ -212,7 +212,8 @@ impl ModelSelection {
             },
             table_mode: match table_mode {
                 Some(v) => TableMode::parse(v)?,
-                None => TableMode::Auto,
+                // 默认端到端:实测对三线表等规整表格更完整。
+                None => TableMode::E2e,
             },
             formula: match formula {
                 Some(v) => FormulaModel::parse(v)?,
@@ -273,12 +274,13 @@ mod tests {
     fn profile_defaults() {
         let fast = ModelSelection::resolve(Profile::Fast, None, None, None, None).unwrap();
         assert_eq!(fast.text, TextModel::Small);
-        assert_eq!(fast.table, TableModel::SlanetPlus);
-        assert_eq!(fast.table_mode, TableMode::Auto);
+        assert_eq!(fast.table, TableModel::Slanext);
+        assert_eq!(fast.table_mode, TableMode::E2e);
         assert_eq!(fast.formula, FormulaModel::S);
         let acc = ModelSelection::resolve(Profile::Accurate, None, None, None, None).unwrap();
         assert_eq!(acc.text, TextModel::Medium);
         assert_eq!(acc.table, TableModel::Slanext);
+        assert_eq!(acc.table_mode, TableMode::E2e);
         assert_eq!(acc.formula, FormulaModel::PlusL);
     }
 
@@ -287,16 +289,16 @@ mod tests {
         let sel = ModelSelection::resolve(
             Profile::Fast,
             Some("tiny"),
-            Some("slanext"),
-            Some("e2e"),
+            Some("slanet_plus"),
+            Some("auto"),
             Some("plus-m"),
         )
         .unwrap();
         assert_eq!(sel.text, TextModel::Tiny);
-        assert_eq!(sel.table, TableModel::Slanext);
-        assert_eq!(sel.table_mode, TableMode::E2e);
+        assert_eq!(sel.table, TableModel::SlanetPlus);
+        assert_eq!(sel.table_mode, TableMode::Auto);
         assert_eq!(sel.formula, FormulaModel::PlusM);
-        assert!(sel.required_files().contains(&"slanext_wireless.onnx"));
+        assert!(sel.required_files().contains(&"slanet_plus.onnx"));
         assert!(sel.required_files().contains(&"pp-formulanet_plus-m.onnx"));
     }
 
