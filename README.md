@@ -1,5 +1,8 @@
 # oar-ocr-cli
 
+[![Build](https://github.com/tabortao/oar-ocr-cli/actions/workflows/build.yml/badge.svg)](https://github.com/tabortao/oar-ocr-cli/actions/workflows/build.yml)
+[![最新版本](https://img.shields.io/github/v/release/tabortao/oar-ocr-cli?label=release)](https://github.com/tabortao/oar-ocr-cli/releases)
+
 基于 [oar-ocr](https://github.com/GreatV/oar-ocr) 传统 ONNX 路线的命令行 OCR 工具。把图片/PDF 转成 **MinerU 风格输出**:内联 LaTeX 的 Markdown、统一 page JSON,以及供下游项目直接消费的 MinerU 原生 `content_list.json`。
 
 专攻数学、物理公式场景:版面检测(PP-DocLayoutV4)定位公式/表格区域 → PP-FormulaNet 把公式转成 LaTeX → 汇总成 Markdown 与 JSON。
