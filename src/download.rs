@@ -191,16 +191,44 @@ static MODELS: &[ModelSpec] = &[
     },
 ];
 
+/// 实际使用的仓库:默认官方仓库,可用 `OAR_MODEL_REPO` 覆盖(自建镜像)。
+pub fn repo() -> String {
+    match std::env::var("OAR_MODEL_REPO") {
+        Ok(v) if !v.trim().is_empty() => v.trim().to_string(),
+        _ => MODELSCOPE_REPO.to_string(),
+    }
+}
+
+/// 仓库内子目录前缀,可用 `OAR_MODEL_PREFIX` 指定(自建镜像把模型放在子目录时)。
+/// 返回值要么为空,要么以 `/` 结尾,方便直接拼文件名。
+pub fn prefix() -> String {
+    let raw = std::env::var("OAR_MODEL_PREFIX").unwrap_or_default();
+    let t = raw.trim();
+    if t.is_empty() {
+        String::new()
+    } else if t.ends_with('/') {
+        t.to_string()
+    } else {
+        format!("{t}/")
+    }
+}
+
 /// ModelScope API 入口(稳定,302 到 CDN)。
 pub fn api_url(name: &str) -> String {
     format!(
-        "https://www.modelscope.cn/api/v1/models/{MODELSCOPE_REPO}/repo?Revision={REVISION}&FilePath={name}"
+        "https://www.modelscope.cn/api/v1/models/{}/repo?Revision={REVISION}&FilePath={}{name}",
+        repo(),
+        prefix()
     )
 }
 
 /// ModelScope resolve 入口(备用,同样 302 到 CDN)。
 pub fn resolve_url(name: &str) -> String {
-    format!("https://modelscope.cn/models/{MODELSCOPE_REPO}/resolve/{REVISION}/{name}")
+    format!(
+        "https://modelscope.cn/models/{}/resolve/{REVISION}/{}{name}",
+        repo(),
+        prefix()
+    )
 }
 
 /// 列出某档位需要的模型。

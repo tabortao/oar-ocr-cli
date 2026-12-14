@@ -18,8 +18,16 @@ use output::Writer;
 use pipeline::{Device, Profile};
 use std::path::{Path, PathBuf};
 
-/// 模型目录:与可执行文件同级的 `model/`。
+/// 模型目录:默认是可执行文件同级的 `model/`,可用 `OAR_MODEL_DIR` 覆盖。
+/// 宿主程序(例如插件化后的桌面端)把模型放在与版本无关的目录,升级插件
+/// 时就不必重新下载几百 MB。
 pub(crate) fn model_dir() -> PathBuf {
+    if let Ok(dir) = std::env::var("OAR_MODEL_DIR") {
+        let trimmed = dir.trim();
+        if !trimmed.is_empty() {
+            return PathBuf::from(trimmed);
+        }
+    }
     let exe = std::env::current_exe().expect("无法定位可执行文件路径");
     exe.parent()
         .expect("无法定位可执行文件所在目录")
