@@ -55,8 +55,8 @@ pub fn content_list(pages: &[PageInput]) -> Value {
                     }
                     continue;
                 }
-                "header" | "header_image" | "footer" | "footer_image" | "footnote"
-                | "number" | "seal" | "reference_content" => continue,
+                "header" | "header_image" | "footer" | "footer_image" | "footnote" | "number"
+                | "seal" | "reference_content" => continue,
                 _ => {}
             }
 
@@ -164,7 +164,11 @@ mod tests {
                 {"type": "header", "content": "Header"}
             ]
         });
-        let out = content_list(&[PageInput { index: 0, page_json: page, images: Default::default() }]);
+        let out = content_list(&[PageInput {
+            index: 0,
+            page_json: page,
+            images: Default::default(),
+        }]);
         let arr = out.as_array().unwrap();
         assert_eq!(arr.len(), 4);
         assert_eq!(arr[0]["type"], "text");

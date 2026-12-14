@@ -104,6 +104,20 @@ cargo test
 cargo run --release -- parse docs/test/4.4.1.png --format all -o docs/test/out/
 ```
 
+## 持续集成
+
+`.github/workflows/build.yml` 会在 GitHub 上自动构建:
+
+| 触发 | 行为 |
+| --- | --- |
+| push 到 `main` / PR | 先跑 `cargo fmt --check` 与 `cargo clippy -D warnings`,再在 Windows 与 Linux 上 `cargo build/test --release --locked`,产物上传为 artifact(压缩包) |
+| push tag `v*` | 额外把两个平台的 zip 挂到 GitHub Release,自动生成 Release Notes |
+| 手动 `workflow_dispatch` | 同上,只构建不发版 |
+
+打包内容是 `oar-ocr-cli` 可执行文件 + `README.md` / `CHANGELOG.md` / `docs/MODELS.md`(+ Windows 附带 `识别.bat`),解压即可用,模型首次运行自动下载。
+
+发版流程:改版本号 → 提交 → `git tag v0.1.2 && git push --tags`。
+
 ## Changelog
 
 见 [CHANGELOG.md](CHANGELOG.md),采用 Keep a Changelog 格式与语义化版本。

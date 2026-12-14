@@ -173,11 +173,7 @@ impl Writer {
         let value = if self.pages.len() == 1 {
             self.pages[0].page_json.clone()
         } else {
-            json!(self
-                .pages
-                .iter()
-                .map(|p| &p.page_json)
-                .collect::<Vec<_>>())
+            json!(self.pages.iter().map(|p| &p.page_json).collect::<Vec<_>>())
         };
         Ok(serde_json::to_string_pretty(&value)?)
     }

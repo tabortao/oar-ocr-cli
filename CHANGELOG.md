@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 新增 GitHub Actions 工作流,推送或打 tag 时自动跑格式/静态检查,并构建 Windows 与 Linux 产物。
+
 ## [0.1.1] - 2026-12-13
 
 ### Added

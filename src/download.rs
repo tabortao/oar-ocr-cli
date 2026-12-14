@@ -319,12 +319,7 @@ pub fn ensure_specs(
         if !force && cached_ok(&target, spec)? {
             summary.skipped += 1;
             if report == Report::Full {
-                eprintln!(
-                    "[{}/{}] {:<38} 已存在,校验通过",
-                    idx + 1,
-                    total,
-                    spec.name
-                );
+                eprintln!("[{}/{}] {:<38} 已存在,校验通过", idx + 1, total, spec.name);
             }
             continue;
         }
@@ -354,10 +349,7 @@ pub fn check(set: ModelSet, dir: &Path) -> Result<Vec<&'static str>> {
 /// 打印模型清单(文件名、大小、用途、下载地址)。
 pub fn print_list(set: ModelSet) {
     let list = specs(set);
-    println!(
-        "{:<38} {:>10}  {:<22} 用途",
-        "文件", "大小", "档位"
-    );
+    println!("{:<38} {:>10}  {:<22} 用途", "文件", "大小", "档位");
     println!("{}", "-".repeat(96));
     for spec in &list {
         let profiles = if spec.flags & FAST != 0 && spec.flags & ACCURATE != 0 {
@@ -409,10 +401,7 @@ fn resolve_cdn(agent: &ureq::Agent, name: &str) -> Result<String> {
             Ok(resp) => {
                 let status = resp.status().as_u16();
                 if (300..400).contains(&status) {
-                    if let Some(loc) = resp
-                        .headers()
-                        .get("location")
-                        .and_then(|v| v.to_str().ok())
+                    if let Some(loc) = resp.headers().get("location").and_then(|v| v.to_str().ok())
                     {
                         return Ok(loc.to_string());
                     }
@@ -452,12 +441,11 @@ fn cached_ok(path: &Path, spec: &ModelSpec) -> Result<bool> {
     if !meta.is_file() || meta.len() != spec.size {
         return Ok(false);
     }
-    if let Some(sidecar) = sidecar_path(path) {
-        if let Ok(content) = fs::read_to_string(&sidecar) {
-            if content.trim().eq_ignore_ascii_case(spec.sha256) {
-                return Ok(true);
-            }
-        }
+    if let Some(sidecar) = sidecar_path(path)
+        && let Ok(content) = fs::read_to_string(&sidecar)
+        && content.trim().eq_ignore_ascii_case(spec.sha256)
+    {
+        return Ok(true);
     }
     let hash = sha256_file(path)?;
     if hash.eq_ignore_ascii_case(spec.sha256) {
@@ -586,7 +574,11 @@ fn finalize(spec: &ModelSpec, part: &Path, target: &Path, idx: usize, total: usi
         .len();
     if len != spec.size {
         fs::remove_file(part).ok();
-        bail!("{} 大小不符:实际 {len} 字节,应为 {} 字节", spec.name, spec.size);
+        bail!(
+            "{} 大小不符:实际 {len} 字节,应为 {} 字节",
+            spec.name,
+            spec.size
+        );
     }
     let hash = sha256_file(part)?;
     if !hash.eq_ignore_ascii_case(spec.sha256) {
@@ -669,11 +661,7 @@ impl Progress {
     }
 
     fn resumed(&mut self, base: u64) {
-        eprint!(
-            "{} 从 {} 处续传 ...\r",
-            self.label,
-            human_size(base)
-        );
+        eprint!("{} 从 {} 处续传 ...\r", self.label, human_size(base));
     }
 
     fn advance(&mut self, n: u64) {
@@ -699,19 +687,19 @@ impl Progress {
             } else {
                 0.0
             };
-            (format!("{:>8}/s", human_size(speed as u64)), format!("{:.0}s", eta))
+            (
+                format!("{:>8}/s", human_size(speed as u64)),
+                format!("{:.0}s", eta),
+            )
         } else {
             ("     --/s".to_string(), "--".to_string())
         };
         let width = 24usize;
         let filled = ((pct / 100.0) * width as f64).round() as usize;
+        let bar = format!("{}{}", "#".repeat(filled), "-".repeat(width - filled));
         eprint!(
             "{} [{}] {:>5.1}%  {}  剩 {:>5}\r",
-            self.label,
-            format!("{}{}", "#".repeat(filled), "-".repeat(width - filled)),
-            pct,
-            speed_text,
-            eta_text
+            self.label, bar, pct, speed_text, eta_text
         );
     }
 
@@ -731,7 +719,11 @@ mod tests {
         let accurate = specs(ModelSet::Accurate);
         let all = specs(ModelSet::All);
         assert!(fast.iter().any(|s| s.name == "pp-ocrv6_small_det.onnx"));
-        assert!(accurate.iter().any(|s| s.name == "pp-ocrv6_medium_det.onnx"));
+        assert!(
+            accurate
+                .iter()
+                .any(|s| s.name == "pp-ocrv6_medium_det.onnx")
+        );
         assert!(fast.iter().all(|s| s.name != "pp-ocrv6_medium_det.onnx"));
         // 共用模型只应出现一次,不重复。
         let names: Vec<_> = all.iter().map(|s| s.name).collect();
@@ -759,7 +751,7 @@ mod tests {
     #[test]
     fn human_size_formats() {
         assert_eq!(human_size(578), "578 B");
-        assert_eq!(human_size(98_805_12), "9.4 MB");
+        assert_eq!(human_size(9_880_512), "9.4 MB");
         assert_eq!(human_size(733_525_676), "699.5 MB");
     }
 }

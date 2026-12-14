@@ -1,0 +1,121 @@
+﻿name: Build
+
+# 触发时机：
+#  - push 到 main：构建 + 测试，产出可下载的 artifact
+#  - push tag v*  ：额外把两个平台的压缩包挂到 GitHub Release
+#  - PR / 手动：只构建与测试
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # 依赖下载偶发抖动时多试几次，避免 CI 假失败
+  CARGO_NET_RETRY: 5
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: fmt + clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: cargo fmt
+        run: cargo fmt --all -- --check
+
+      - name: cargo clippy
+        run: cargo clippy --release --locked --all-targets -- -D warnings
+
+  build:
+    name: build (${{ matrix.target }})
+    needs: lint
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows-x64
+            bin: oar-ocr-cli.exe
+          - os: ubuntu-latest
+            target: linux-x64
+            bin: oar-ocr-cli
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Test
+        run: cargo test --release --locked
+
+      # 打包：可执行文件 + 文档，用户解压即用（模型首次运行自动下载）
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "target/release/${{ matrix.bin }}" dist/
+          Copy-Item README.md, CHANGELOG.md dist/
+          Copy-Item docs/MODELS.md dist/
+          if (Test-Path "识别.bat") { Copy-Item "识别.bat" dist/ }
+          Compress-Archive -Path dist/* -DestinationPath "oar-ocr-cli-${{ matrix.target }}.zip" -Force
+
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p dist
+          cp "target/release/${{ matrix.bin }}" dist/
+          cp README.md CHANGELOG.md docs/MODELS.md dist/
+          (cd dist && zip -r "../oar-ocr-cli-${{ matrix.target }}.zip" .)
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oar-ocr-cli-${{ matrix.target }}
+          path: oar-ocr-cli-${{ matrix.target }}.zip
+          if-no-files-found: error
+
+  release:
+    name: publish release
+    # 只有打 tag（v0.1.2 之类）才发版
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*.zip
+          generate_release_notes: true

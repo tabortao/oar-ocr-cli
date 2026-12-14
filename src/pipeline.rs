@@ -43,8 +43,9 @@ impl Device {
 
     fn session_config(self) -> OrtSessionConfig {
         match self {
-            Self::Cpu => OrtSessionConfig::new()
-                .with_execution_providers(vec![OrtExecutionProvider::CPU]),
+            Self::Cpu => {
+                OrtSessionConfig::new().with_execution_providers(vec![OrtExecutionProvider::CPU])
+            }
             Self::Auto => OrtSessionConfig::auto(),
         }
     }

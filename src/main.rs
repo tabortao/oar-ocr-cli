@@ -79,7 +79,10 @@ fn run_download(args: &DownloadArgs) -> Result<()> {
         for name in bad {
             println!("  - {name}");
         }
-        bail!("请运行 `oar-ocr-cli download --profile {}` 补齐", args.profile);
+        bail!(
+            "请运行 `oar-ocr-cli download --profile {}` 补齐",
+            args.profile
+        );
     }
 
     let summary = download::ensure(set, &dir, args.force, Report::Full)?;
@@ -92,8 +95,9 @@ fn auto_ensure(list: &[&'static download::ModelSpec]) -> Result<()> {
     if std::env::var_os("OAR_NO_AUTO_DOWNLOAD").is_some() {
         return Ok(());
     }
-    download::ensure_specs(list, &model_dir(), false, Report::Brief)
-        .context("模型准备失败(可用 `oar-ocr-cli download` 单独重试,或设置 OAR_NO_AUTO_DOWNLOAD=1 跳过)")?;
+    download::ensure_specs(list, &model_dir(), false, Report::Brief).context(
+        "模型准备失败(可用 `oar-ocr-cli download` 单独重试,或设置 OAR_NO_AUTO_DOWNLOAD=1 跳过)",
+    )?;
     Ok(())
 }
 
