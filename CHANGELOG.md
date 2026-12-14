@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 新增 `--text-model` / `--table-model` / `--formula-model` 参数,可分别覆盖档位默认模型并自动补齐。
+
 ## [0.2.0] - 2026-12-14
 
 ### Added

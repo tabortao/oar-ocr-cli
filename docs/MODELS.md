@@ -142,6 +142,25 @@ suizhi-oar-ocr download --profile accurate --force
 suizhi-oar-ocr download --profile all --dir D:\offline\model
 ```
 
+### 可选模型（由 CLI 参数显式选择）
+
+档位默认值之外,下列模型已纳入清单,`parse --text-model/--table-model/--formula-model` 选中时会自动补齐;
+也可 `download --profile all` 一次性全部预下载:
+
+| 类别 | ID | 文件 | 大小 |
+| --- | --- | --- | --- |
+| 文字 | `tiny` | `pp-ocrv6_tiny_det/rec.onnx` + `ppocrv6_tiny_dict.txt` | 约 6 MB |
+| 表格 | `slanet` | `slanet.onnx` | 7.4 MB |
+| 表格 | `slanet_plus_v2` | `slanet_plus_v2.onnx` | 7.4 MB |
+| 公式 | `l` | `pp-formulanet-l.onnx` | 696 MB |
+| 公式 | `plus-s` | `pp-formulanet_plus-s.onnx` | 221 MB |
+| 公式 | `plus-m` | `pp-formulanet_plus-m.onnx` | 565 MB |
+
+> **为何没有 LynxTSR / UNet**:那是 RapidDoc 引擎的模型。oar-ocr 的表格后处理固定走
+> SLANet 系列(用 `table_structure_dict_ch.txt` 把 token 映射成 HTML),无法解析其他引擎的输出。
+> 本内核里表格能力最强的是 `--table-model slanext`(SLANeXt wired + wireless + rt-detr cell det)。
+> 需要合并单元格等更强结构时请改用 `suizhi-rapiddoc-ocr`。
+
 `识别.bat` 已改为**先下载再识别**，下载失败会单独报错停下，不会等到解析阶段才报"模型找不到"。
 
 ### 手工下载（完全离线场景）

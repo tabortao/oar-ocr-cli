@@ -83,6 +83,22 @@ pub struct ParseArgs {
     #[arg(long)]
     pub accurate: bool,
 
+    /// 文字模型:tiny / small / medium(默认随档位)
+    #[arg(long, value_name = "ID")]
+    pub text_model: Option<String>,
+
+    /// 表格模型:none / slanet / slanet_plus / slanet_plus_v2 / slanext(默认随档位)
+    #[arg(long, value_name = "ID")]
+    pub table_model: Option<String>,
+
+    /// 表格模式:auto(默认,有线表走单元格检测)/ e2e(有线表也走端到端)
+    #[arg(long, value_name = "MODE")]
+    pub table_mode: Option<String>,
+
+    /// 公式模型:none / s / l / plus-s / plus-m / plus-l(默认随档位)
+    #[arg(long, value_name = "ID")]
+    pub formula_model: Option<String>,
+
     /// 输出格式:md / json / content_list / all(默认 all)
     #[arg(long, default_value = "all", value_name = "FORMAT")]
     pub format: String,
@@ -100,6 +116,10 @@ pub struct OcrArgs {
     /// 使用精度优先档(默认快速档)
     #[arg(long)]
     pub accurate: bool,
+
+    /// 文字模型:tiny / small / medium(默认随档位)
+    #[arg(long, value_name = "ID")]
+    pub text_model: Option<String>,
 
     /// 输入图片或 PDF 路径(可多个)
     #[arg(required = true, value_name = "INPUTS", num_args = 1..)]

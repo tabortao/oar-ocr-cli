@@ -4,6 +4,7 @@ mod cli;
 mod download;
 mod input;
 mod mineru;
+mod models;
 mod output;
 mod pipeline;
 mod underlines;
@@ -13,6 +14,7 @@ use clap::Parser;
 use cli::{Cli, Command, DownloadArgs, ParseArgs};
 use download::{ModelSet, Report};
 use input::Input;
+use models::{ModelSelection, TextModel};
 use oar_ocr::oarocr::{OAROCRBuilder, PpOcrV6Size};
 use output::Writer;
 use pipeline::{Device, Profile};
@@ -111,22 +113,34 @@ fn run_parse(args: &ParseArgs, verbose: bool) -> Result<()> {
     };
     let format = args.format();
 
+    let selection = ModelSelection::resolve(
+        profile,
+        args.text_model.as_deref(),
+        args.table_model.as_deref(),
+        args.table_mode.as_deref(),
+        args.formula_model.as_deref(),
+    )?;
+
     // 先确保模型齐备(缺失则断点续传式下载),再构建流水线;
-    // 这样 V4 版面模型也能自动落地,不必回退到库的注册表。
-    let set = match profile {
-        Profile::Fast => ModelSet::Fast,
-        Profile::Accurate => ModelSet::Accurate,
-    };
-    auto_ensure(&download::specs(set))?;
+    // 按实际选择的组合补齐,覆盖默认档位时也能自动拿到对应模型。
+    let specs: Vec<&'static download::ModelSpec> = selection
+        .required_files()
+        .iter()
+        .filter_map(|name| download::find(name))
+        .collect();
+    auto_ensure(&specs)?;
 
     if verbose {
         eprintln!(
-            "档位: {:?} | 设备: {:?} | 格式: {:?}",
-            profile, device, format
+            "档位: {:?} | 设备: {:?} | 格式: {:?} | 模型: {}",
+            profile,
+            device,
+            format,
+            selection.summary()
         );
     }
 
-    let structure = pipeline::build(profile, device)
+    let structure = pipeline::build(selection, device)
         .context("构建 OCR 流水线失败(首次运行需下载模型,请保持网络畅通)")?;
 
     for path in &args.inputs {
@@ -156,14 +170,34 @@ fn run_parse(args: &ParseArgs, verbose: bool) -> Result<()> {
 /// 纯文字命令:仅 PP-OCRv6,不加载版面/公式/表格模型。
 fn run_ocr(args: &cli::OcrArgs, verbose: bool) -> Result<()> {
     let device = Device::parse(&args.common.device)?;
-    let size = if args.accurate {
-        PpOcrV6Size::Medium
+    let profile = if args.accurate {
+        Profile::Accurate
     } else {
-        PpOcrV6Size::Small
+        Profile::Fast
     };
+    let text = match args.text_model.as_deref() {
+        Some(v) => TextModel::parse(v)?,
+        None => match profile {
+            Profile::Fast => TextModel::Small,
+            Profile::Accurate => TextModel::Medium,
+        },
+    };
+    let size = match text {
+        TextModel::Tiny => PpOcrV6Size::Tiny,
+        TextModel::Small => PpOcrV6Size::Small,
+        TextModel::Medium => PpOcrV6Size::Medium,
+    };
+    if verbose {
+        eprintln!("OCR 文字模型: {}", text.id());
+    }
 
-    // 纯 OCR 只需要 det/rec/dict 三个文件。
-    auto_ensure(&download::ocr_specs(args.accurate))?;
+    // 纯 OCR 只需要 det/rec/dict 三个文件,按所选文字模型补齐。
+    let specs: Vec<&'static download::ModelSpec> = text
+        .files()
+        .iter()
+        .filter_map(|name| download::find(name))
+        .collect();
+    auto_ensure(&specs)?;
 
     let ort = match device {
         Device::Cpu => oar_ocr::core::config::OrtSessionConfig::new()

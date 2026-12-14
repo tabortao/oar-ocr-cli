@@ -4,6 +4,8 @@ use anyhow::{Result, bail};
 use oar_ocr::core::config::{OrtExecutionProvider, OrtSessionConfig};
 use oar_ocr::oarocr::{OARStructure, OARStructureBuilder};
 
+use crate::models::{ModelSelection, TableMode};
+
 /// PP-DocLayoutV4 未登记进 crates.io 0.11.2 的自动下载注册表(只到 V3),
 /// 因此始终按绝对路径交给底层:文件由 `download` 模块(或 `parse` 的自动补齐)落到
 /// exe 同级 `model/`,路径不存在时错误信息也能直接指出缺哪个文件。
@@ -52,58 +54,34 @@ impl Device {
 }
 
 /// 构建结构分析器。公式与表格模型由版面检测按需触发。
-pub fn build(profile: Profile, device: Device) -> Result<OARStructure> {
+pub fn build(selection: ModelSelection, device: Device) -> Result<OARStructure> {
     let ort = device.session_config();
-
-    let builder = match profile {
-        Profile::Fast => fast_builder(),
-        Profile::Accurate => accurate_builder(),
-    };
-
-    Ok(builder.ort_session(ort).build()?)
+    Ok(builder(selection).ort_session(ort).build()?)
 }
 
-/// 快速档:PP-DocLayoutV4 + PP-OCRv6 Small + 轻量表格 + PP-FormulaNet-S。
-///
-/// 不直接用 `pp_structurev3()` 预设:crates.io 0.11.2 的预设仍用 PP-DocLayoutV3,
-/// 这里显式指定 V4(带 D²RO 阅读顺序)。OCR 用 small(非 tiny)以兼顾速度与字形准确率。
-fn fast_builder() -> OARStructureBuilder {
-    OARStructureBuilder::new(v4_model())
+/// 按用户选择组装流水线:文字三件套 + 可选表格 + 可选公式。
+fn builder(sel: ModelSelection) -> OARStructureBuilder {
+    let [det, rec, dict] = sel.text.files();
+    let mut b = OARStructureBuilder::new(v4_model())
         .layout_model_name("PP-DocLayoutV4")
-        .with_ocr(
-            "pp-ocrv6_small_det.onnx",
-            "pp-ocrv6_small_rec.onnx",
-            "ppocrv6_dict.txt",
-        )
-        .with_table_classification("pp-lcnet_x1_0_table_cls.onnx")
-        .with_wired_table_structure("slanext_wired.onnx")
-        .with_wireless_table_structure("slanet_plus.onnx")
-        .with_wired_table_cell_detection("rt-detr-l_wired_table_cell_det.onnx")
-        .table_structure_dict_path("table_structure_dict_ch.txt")
-        .with_formula_recognition(
-            "pp-formulanet-s.onnx",
-            "pp-formulanet-tokenizer.json",
-            "pp_formulanet",
-        )
-}
+        .with_ocr(det, rec, dict);
 
-/// 精度档:PP-DocLayoutV4 + PP-OCRv6 Medium + PP-FormulaNet_plus-L + SLANeXt 表格。
-fn accurate_builder() -> OARStructureBuilder {
-    OARStructureBuilder::new(v4_model())
-        .layout_model_name("PP-DocLayoutV4")
-        .with_ocr(
-            "pp-ocrv6_medium_det.onnx",
-            "pp-ocrv6_medium_rec.onnx",
-            "ppocrv6_dict.txt",
-        )
-        .with_table_classification("pp-lcnet_x1_0_table_cls.onnx")
-        .with_wired_table_structure("slanext_wired.onnx")
-        .with_wireless_table_structure("slanext_wireless.onnx")
-        .with_wired_table_cell_detection("rt-detr-l_wired_table_cell_det.onnx")
-        .table_structure_dict_path("table_structure_dict_ch.txt")
-        .with_formula_recognition(
-            "pp-formulanet_plus-l.onnx",
-            "pp-formulanet-tokenizer.json",
-            "pp_formulanet",
-        )
+    if sel.table.wireless().is_some() {
+        b = b
+            .with_table_classification("pp-lcnet_x1_0_table_cls.onnx")
+            .with_wired_table_structure("slanext_wired.onnx")
+            .with_wireless_table_structure(sel.table.wireless().unwrap())
+            .with_wired_table_cell_detection("rt-detr-l_wired_table_cell_det.onnx")
+            .table_structure_dict_path("table_structure_dict_ch.txt");
+        if sel.table_mode == TableMode::E2e {
+            // 有线表也走端到端,跳过单元格检测。
+            b = b.use_e2e_wired_table_rec(true);
+        }
+    }
+
+    if let Some(formula) = sel.formula.file() {
+        b = b.with_formula_recognition(formula, "pp-formulanet-tokenizer.json", "pp_formulanet");
+    }
+
+    b
 }

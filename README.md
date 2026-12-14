@@ -54,7 +54,15 @@ suizhi-oar-ocr parse page.png --accurate -o out/
 # 指定输出格式:md / json / content_list / all(默认 all)
 suizhi-oar-ocr parse page.png --format content_list -o out/
 
-# 仅文字识别(不加载版面/公式/表格模型,更快)
+# 单独替换某一类模型(档位只给默认值,显式参数优先)
+suizhi-oar-ocr parse page.png --table-model slanext -o out/       # 表格换更准的 SLANeXt
+suizhi-oar-ocr parse page.png --formula-model plus-m -o out/      # 公式换 plus-M
+suizhi-oar-ocr parse page.png --text-model tiny -o out/           # 文字换 tiny(最快)
+
+# 关闭表格/公式识别,省一次模型加载
+suizhi-oar-ocr parse page.png --table-model none --formula-model none -o out/
+
+# 仅文字识别(不加载版面/公式/表格模型,更快,可用 --text-model 覆盖)
 suizhi-oar-ocr ocr page.png -o out/
 ```
 
@@ -64,7 +72,10 @@ suizhi-oar-ocr ocr page.png -o out/
 | --- | --- |
 | `-o, --output DIR` | 输出目录;每个输入生成同名 `.md` / `.json` / `.content_list.json` |
 | `--format` | `md` / `json` / `content_list` / `all`(默认 `all`) |
-| `--accurate` | 精度优先档;默认快速档 |
+| `--accurate` | 精度优先档;默认快速档(档位只提供三类模型的默认值) |
+| `--text-model ID` | 文字模型:`tiny` / `small` / `medium`(默认随档位,`ocr` 命令也支持) |
+| `--table-model ID` | 表格模型:`none` / `slanet` / `slanet_plus` / `slanet_plus_v2` / `slanext`(默认随档位) |
+| `--formula-model ID` | 公式模型:`none` / `s` / `l` / `plus-s` / `plus-m` / `plus-l`(默认随档位) |
 | `--pages` | PDF 页码范围,如 `1-3,5`(1-based,默认全部) |
 | `--dpi` | PDF 渲染分辨率,默认 144 |
 | `--device` | `cpu` / `auto`,默认 `cpu`;GPU 加速需自行用 `--features directml` 编译 |
@@ -89,6 +100,21 @@ suizhi-oar-ocr ocr page.png -o out/
 | 精度(`--accurate`) | PP-OCRv6 Medium | PP-DocLayoutV4 | PP-FormulaNet_plus-L | SLANeXt wired/wireless + rt-detr cell |
 
 快速档默认用 small(而非 tiny):模型仅约 30 MB,字形识别明显更准,tiny 精简字典易把 `−`/`+` 识成汉字的问题基本消除。
+
+### 单独选模型
+
+档位只是给三类模型各一个默认值,可用参数分别覆盖,**覆盖后所需模型会自动下载**:
+
+| 类别 | 可选 ID | 说明 |
+| --- | --- | --- |
+| 文字 `--text-model` | `tiny` / `small` / `medium` | det+rec+字典三件套一起切 |
+| 表格 `--table-model` | `none` / `slanet` / `slanet_plus` / `slanet_plus_v2` / `slanext` | `slanext` 对复杂/无线表格更强,`none` 关闭 |
+| 公式 `--formula-model` | `none` / `s` / `l` / `plus-s` / `plus-m` / `plus-l` | 越大越准也越慢,`none` 关闭 |
+
+> **表格识别说明**:本工具基于 oar-ocr,后处理只支持 SLANet 系列(SLANet / SLANet+ / SLANeXt),
+> RapidDoc 的 LynxTSR / UNet 属于另一套引擎,内核无法接入。表格效果不佳时,优先试
+> `--table-model slanext`(配合 `--accurate` 用 medium 文字模型),这是本内核里最强的一档。
+> 若需要合并单元格等更强表格结构,请改用 `suizhi-rapiddoc-ocr`。
 
 ## 一键识别脚本(推荐)
 

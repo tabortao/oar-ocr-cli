@@ -189,6 +189,70 @@ static MODELS: &[ModelSpec] = &[
         usage: "公式识别(plus-L)",
         flags: ACCURATE,
     },
+    // ---- 可选模型:不属于任何默认档位,flags=0,由 CLI 参数显式选择时补齐 ----
+    ModelSpec {
+        name: "pp-ocrv6_tiny_det.onnx",
+        size: 1780590,
+        sha256: "193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8",
+        usage: "文字检测(tiny,可选)",
+        flags: 0,
+    },
+    ModelSpec {
+        name: "pp-ocrv6_tiny_rec.onnx",
+        size: 4462639,
+        sha256: "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6",
+        usage: "文字识别(tiny,可选)",
+        flags: 0,
+    },
+    ModelSpec {
+        name: "ppocrv6_tiny_dict.txt",
+        size: 27156,
+        sha256: "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd",
+        usage: "PP-OCRv6 tiny 精简字典(可选)",
+        flags: 0,
+    },
+    ModelSpec {
+        name: "slanet.onnx",
+        size: 7782138,
+        sha256: "ebb506f2af6ba26502bb857b6f82a06af12c5231a1c52146a473b2c90205df3b",
+        usage: "无线表格结构 SLANet(可选)",
+        flags: 0,
+    },
+    ModelSpec {
+        name: "slanet_plus_v2.onnx",
+        size: 7781255,
+        sha256: "e0bff8da087f9b83629f1e1a6e0f8252fc2de85a7d80415b3510fc521338da3d",
+        usage: "无线表格结构 SLANet+ v2(可选)",
+        flags: 0,
+    },
+    ModelSpec {
+        name: "pp-formulanet-l.onnx",
+        size: 730379948,
+        sha256: "e408f1d4e6d67c694a2c8f75dfd17d2e2668b1191c3c68d029d445b133be4bb5",
+        usage: "公式识别 L(可选)",
+        flags: 0,
+    },
+    ModelSpec {
+        name: "pp-formulanet_plus-s.onnx",
+        size: 231878904,
+        sha256: "449d205c8fb2fe0a9b134a5e4a0f2421c2e7812fd902ea67dfda4e9ef4588978",
+        usage: "公式识别 plus-S(可选)",
+        flags: 0,
+    },
+    ModelSpec {
+        name: "pp-formulanet_plus-m.onnx",
+        size: 592372919,
+        sha256: "9e3539c2b4eeed28f2d35e342fd5bb0bdaa7f6034a475fc7e890c92780910618",
+        usage: "公式识别 plus-M(可选)",
+        flags: 0,
+    },
+    ModelSpec {
+        name: "rt-detr-l_wireless_table_cell_det.onnx",
+        size: 129331821,
+        sha256: "3b373ba8467403956e2f043bfc00fba8a147fcb18c6988b898776d5cd523f520",
+        usage: "无线表格单元格检测(可选,预留)",
+        flags: 0,
+    },
 ];
 
 /// 实际使用的仓库:默认官方仓库,可用 `OAR_MODEL_REPO` 覆盖(自建镜像)。
@@ -279,24 +343,6 @@ pub fn ensure(set: ModelSet, dir: &Path, force: bool, report: Report) -> Result<
     ensure_specs(&specs(set), dir, force, report)
 }
 
-/// 纯 OCR 命令需要的模型(不含版面/公式/表格)。
-pub fn ocr_specs(accurate: bool) -> Vec<&'static ModelSpec> {
-    let wanted: [&str; 3] = if accurate {
-        [
-            "pp-ocrv6_medium_det.onnx",
-            "pp-ocrv6_medium_rec.onnx",
-            "ppocrv6_dict.txt",
-        ]
-    } else {
-        [
-            "pp-ocrv6_small_det.onnx",
-            "pp-ocrv6_small_rec.onnx",
-            "ppocrv6_dict.txt",
-        ]
-    };
-    wanted.iter().filter_map(|n| find(n)).collect()
-}
-
 /// 按给定清单确保文件就绪。
 pub fn ensure_specs(
     list: &[&'static ModelSpec],
@@ -352,7 +398,9 @@ pub fn print_list(set: ModelSet) {
     println!("{:<38} {:>10}  {:<22} 用途", "文件", "大小", "档位");
     println!("{}", "-".repeat(96));
     for spec in &list {
-        let profiles = if spec.flags & FAST != 0 && spec.flags & ACCURATE != 0 {
+        let profiles = if spec.flags == 0 {
+            "optional"
+        } else if spec.flags & FAST != 0 && spec.flags & ACCURATE != 0 {
             "fast + accurate"
         } else if spec.flags & FAST != 0 {
             "fast"
